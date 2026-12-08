@@ -1,0 +1,105 @@
+{
+  "log": {
+    "level": "warn",
+    "timestamp": true
+  },
+  "dns": {
+    "servers": [
+      {
+        "type": "local",
+        "tag": "local-dns"
+      }
+    ],
+    "final": "local-dns"
+  },
+  "inbounds": [
+    {
+      "type": "mixed",
+      "tag": "mixed-in",
+      "listen": "127.0.0.1",
+      "listen_port": 7890
+    }
+  ],
+  "outbounds": [
+    {
+      "type": "direct",
+      "tag": "direct"
+    },
+    {
+      "type": "shadowsocks",
+      "tag": "overseas",
+      "server": "YOUR_REMOTE_SERVER_IP",
+      "server_port": 3129,
+      "method": "2022-blake3-aes-256-gcm",
+      "password": "YOUR_SS2022_BASE64_KEY"
+    }
+  ],
+  "route": {
+    "default_domain_resolver": "local-dns",
+    "rule_set": [
+      {
+        "type": "local",
+        "tag": "geosite-google",
+        "format": "binary",
+        "path": "/Users/YOUR_USERNAME/.config/sing-box/rules/geosite-google.srs"
+      },
+      {
+        "type": "local",
+        "tag": "geoip-google",
+        "format": "binary",
+        "path": "/Users/YOUR_USERNAME/.config/sing-box/rules/geoip-google.srs"
+      }
+    ],
+    "rules": [
+      {
+        "domain": [
+          "play.googleapis.com"
+        ],
+        "action": "reject"
+      },
+      {
+        "domain_suffix": [
+          "localhost",
+          ".local"
+        ],
+        "outbound": "direct"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "rule_set": [
+          "geosite-google",
+          "geoip-google"
+        ],
+        "outbound": "overseas"
+      },
+      {
+        "domain_suffix": [
+          ".google",
+          ".googleapis.com",
+          ".gstatic.com",
+          ".googleusercontent.com",
+          ".run.app",
+          ".pkg.dev",
+          ".gvt1.com",
+          ".gvt2.com",
+          ".1e100.net",
+          ".appspot.com",
+          ".cloudfunctions.net",
+          ".firebaseio.com",
+          ".firebase.com",
+          ".chromium.org",
+          ".googlesource.com",
+          "dl.google.com",
+          "ai.google.dev",
+          "gcr.io",
+          ".gcr.io"
+        ],
+        "outbound": "overseas"
+      }
+    ],
+    "final": "direct"
+  }
+}

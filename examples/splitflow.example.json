@@ -1,0 +1,19 @@
+{
+  "title": "本地分流",
+  "subtitle": "Gemini / AGY 专线",
+  "remoteLabel": "新加坡",
+  "localPort": 7890,
+  "defaultRemoteHost": "YOUR_REMOTE_SERVER_IP",
+  "defaultRemotePort": 3129,
+  "extraBypassDomains": [
+    "*.corp.example.com",
+    "corp.example.com"
+  ],
+  "extraNoProxy": [
+    ".corp.example.com",
+    "corp.example.com"
+  ],
+  "recoveryCommand": "",
+  "recoveryButtonTitle": "检测节点",
+  "blockTelemetryCheck": true
+}

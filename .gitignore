@@ -1,0 +1,8 @@
+.DS_Store
+*.iconset/
+build/
+.build/
+*.key
+config.json
+splitflow.json
+proxy.env
