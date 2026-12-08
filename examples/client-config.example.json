@@ -6,11 +6,12 @@
   "dns": {
     "servers": [
       {
-        "type": "local",
-        "tag": "local-dns"
+        "type": "udp",
+        "tag": "dns-system",
+        "server": "127.0.0.1",
+        "server_port": 17853
       }
-    ],
-    "final": "local-dns"
+    ]
   },
   "inbounds": [
     {
@@ -22,20 +23,24 @@
   ],
   "outbounds": [
     {
-      "type": "direct",
-      "tag": "direct"
-    },
-    {
       "type": "shadowsocks",
       "tag": "overseas",
       "server": "YOUR_REMOTE_SERVER_IP",
       "server_port": 3129,
       "method": "2022-blake3-aes-256-gcm",
-      "password": "YOUR_SS2022_BASE64_KEY"
+      "password": "YOUR_SS2022_BASE64_KEY",
+      "network": "tcp",
+      "connect_timeout": "5s",
+      "tcp_keep_alive": "15s",
+      "tcp_keep_alive_interval": "15s"
+    },
+    {
+      "type": "direct",
+      "tag": "direct"
     }
   ],
   "route": {
-    "default_domain_resolver": "local-dns",
+    "default_domain_resolver": "dns-system",
     "rule_set": [
       {
         "type": "local",
@@ -65,13 +70,8 @@
         "outbound": "direct"
       },
       {
-        "ip_is_private": true,
-        "outbound": "direct"
-      },
-      {
         "rule_set": [
-          "geosite-google",
-          "geoip-google"
+          "geosite-google"
         ],
         "outbound": "overseas"
       },
@@ -96,6 +96,16 @@
           "ai.google.dev",
           "gcr.io",
           ".gcr.io"
+        ],
+        "outbound": "overseas"
+      },
+      {
+        "ip_is_private": true,
+        "outbound": "direct"
+      },
+      {
+        "rule_set": [
+          "geoip-google"
         ],
         "outbound": "overseas"
       }

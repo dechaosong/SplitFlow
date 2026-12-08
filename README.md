@@ -25,6 +25,8 @@ Traditional VPN / TUN proxy clients create virtual network interfaces (`utun`) t
 **SplitFlow** manages a pure **user-space `sing-box` local HTTP/SOCKS5 gateway (`127.0.0.1:7890`)** without any TUN interface or system extension:
 
 - **Zero TUN / Zero Kernel Extension**: Coexists cleanly with corporate VPNs and native macOS networking.
+- **Built-in System DNS Relay (`sysdns-relay`)**: Bundles a tiny (~85 KB) native macOS `SCDynamicStore` DNS forwarder (`127.0.0.1:17853`) supporting IPv4 & IPv6. Solves `sing-box`'s macOS `local` DNS skipping loopback VPN DNS (`127.0.0.1:53`), so direct traffic works identically to native macOS both with and without VPNs.
+- **Zero Idle Daemons When Disabled**: Both `sing-box` and `sysdns-relay` use `launchd` `PathState` bound to `~/.config/sing-box/enabled` — turning SplitFlow OFF stops both daemons cleanly, even across reboots.
 - **Anti-Disconnect Switching**:
   - **Enable**: Starts `sing-box` → waits until `:7890` accepts TCP connections → applies `launchctl setenv` + `networksetup` proxies across all active interfaces.
   - **Disable**: Turns off system proxies & clears `launchctl` env vars **first** → then stops `sing-box`, preventing dead-port disconnects.
@@ -75,7 +77,7 @@ chmod +x Scripts/build.sh
 ./Scripts/build.sh
 ```
 
-`Scripts/build.sh` compiles the native binary for your CPU architecture, bundles `~/Applications/SplitFlow.app`, ad-hoc signs it, and launches it in the menu bar.
+`Scripts/build.sh` compiles both `SplitFlow` and the bundled `sysdns-relay` helper for your CPU architecture, signs `~/Applications/SplitFlow.app`, and launches it in the menu bar.
 
 ### 3. Enable Split-Routing
 

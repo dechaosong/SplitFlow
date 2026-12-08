@@ -8,7 +8,7 @@ TARGET="${ARCH}-apple-macos13.0"
 
 mkdir -p "$(dirname "$APP_DIR")" "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 
-echo "Compiling SplitFlow for ${TARGET}..."
+echo "Compiling SplitFlow & sysdns-relay for ${TARGET}..."
 swiftc -O \
   -target "$TARGET" \
   -framework AppKit \
@@ -16,6 +16,12 @@ swiftc -O \
   -framework CFNetwork \
   "$REPO_DIR/Sources/SplitFlow/SplitFlow.swift" \
   -o "$APP_DIR/Contents/MacOS/SplitFlow"
+
+swiftc -O \
+  -target "$TARGET" \
+  -framework SystemConfiguration \
+  "$REPO_DIR/Sources/SysDnsRelay/sysdns-relay.swift" \
+  -o "$APP_DIR/Contents/MacOS/sysdns-relay"
 
 cp "$REPO_DIR/Assets/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 cp "$REPO_DIR/Assets/CatAvatar.png" "$APP_DIR/Contents/Resources/CatAvatar.png"
@@ -42,9 +48,9 @@ cat > "$APP_DIR/Contents/Info.plist" <<'EOF'
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.5.1</string>
+  <string>1.6.0</string>
   <key>CFBundleVersion</key>
-  <string>7</string>
+  <string>9</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>LSUIElement</key>

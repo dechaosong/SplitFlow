@@ -29,8 +29,12 @@ enum SplitFlowConfig {
     static let enabledFlagPath = "\(singBoxDir)/enabled"
     static let singBoxStateDir = "\(home)/.local/state/sing-box-proxy"
     static let singBoxLog = "\(singBoxStateDir)/sing-box.log"
+    static let sysDnsLog = "\(singBoxStateDir)/sysdns-relay.log"
     static let singBoxPlistLabel = "local.sing-box-proxy"
     static let singBoxPlistPath = "\(home)/Library/LaunchAgents/\(singBoxPlistLabel).plist"
+    static let sysDnsPlistLabel = "local.sing-box-sysdns"
+    static let sysDnsPlistPath = "\(home)/Library/LaunchAgents/\(sysDnsPlistLabel).plist"
+    static let sysDnsPort: UInt16 = 17853
 
     static let appPlistLabel = "local.splitflow-app"
     static let appPlistPath = "\(home)/Library/LaunchAgents/\(appPlistLabel).plist"
@@ -585,25 +589,47 @@ final class SplitFlowController: ObservableObject {
         try? envContent.write(toFile: SplitFlowConfig.proxyEnvPath, atomically: true, encoding: .utf8)
         try? fm.setAttributes([.posixPermissions: 0o600], ofItemAtPath: SplitFlowConfig.proxyEnvPath)
 
-        if !fm.fileExists(atPath: SplitFlowConfig.singBoxPlistPath) {
-            let plist = """
+        let singBoxPlist = """
+        <?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+        <plist version="1.0"><dict>
+          <key>Label</key><string>\(SplitFlowConfig.singBoxPlistLabel)</string>
+          <key>ProgramArguments</key><array>
+            <string>/bin/sh</string><string>-c</string>
+            <string>if [ -f "$1/enabled" ] &amp;&amp; [ -r "$1/proxy.env" ]; then . "$1/proxy.env"; /bin/launchctl setenv http_proxy "$http_proxy"; /bin/launchctl setenv https_proxy "$https_proxy"; /bin/launchctl setenv HTTP_PROXY "$HTTP_PROXY"; /bin/launchctl setenv HTTPS_PROXY "$HTTPS_PROXY"; /bin/launchctl setenv no_proxy "$no_proxy"; /bin/launchctl setenv NO_PROXY "$NO_PROXY"; fi; exec "$2" run -c "$1/config.json"</string>
+            <string>--</string><string>\(SplitFlowConfig.singBoxDir)</string><string>\(singBoxBin)</string>
+          </array>
+          <key>RunAtLoad</key><false/>
+          <key>KeepAlive</key><dict><key>PathState</key><dict><key>\(SplitFlowConfig.enabledFlagPath)</key><true/></dict></dict>
+          <key>ThrottleInterval</key><integer>5</integer><key>ProcessType</key><string>Background</string>
+          <key>WorkingDirectory</key><string>\(SplitFlowConfig.singBoxStateDir)</string>
+          <key>StandardOutPath</key><string>\(SplitFlowConfig.singBoxLog)</string>
+          <key>StandardErrorPath</key><string>\(SplitFlowConfig.singBoxLog)</string>
+        </dict></plist>
+        """
+        try? singBoxPlist.write(toFile: SplitFlowConfig.singBoxPlistPath, atomically: true, encoding: .utf8)
+
+        let bundledSysDns = "\(SplitFlowConfig.appBundlePath)/Contents/MacOS/sysdns-relay"
+        let localSysDns = "\(SplitFlowConfig.home)/.local/bin/sysdns-relay"
+        let resolvedSysDns = fm.isExecutableFile(atPath: bundledSysDns) ? bundledSysDns : localSysDns
+        if fm.isExecutableFile(atPath: resolvedSysDns) {
+            let sysDnsPlist = """
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
             <plist version="1.0"><dict>
-              <key>Label</key><string>\(SplitFlowConfig.singBoxPlistLabel)</string>
+              <key>Label</key><string>\(SplitFlowConfig.sysDnsPlistLabel)</string>
               <key>ProgramArguments</key><array>
-                <string>/bin/sh</string><string>-c</string>
-                <string>if [ -f "$1/enabled" ] &amp;&amp; [ -r "$1/proxy.env" ]; then . "$1/proxy.env"; /bin/launchctl setenv http_proxy "$http_proxy"; /bin/launchctl setenv https_proxy "$https_proxy"; /bin/launchctl setenv HTTP_PROXY "$HTTP_PROXY"; /bin/launchctl setenv HTTPS_PROXY "$HTTPS_PROXY"; /bin/launchctl setenv no_proxy "$no_proxy"; /bin/launchctl setenv NO_PROXY "$NO_PROXY"; fi; exec "$2" run -c "$1/config.json"</string>
-                <string>--</string><string>\(SplitFlowConfig.singBoxDir)</string><string>\(singBoxBin)</string>
+                <string>\(resolvedSysDns)</string>
+                <string>\(SplitFlowConfig.sysDnsPort)</string>
               </array>
-              <key>RunAtLoad</key><true/><key>KeepAlive</key><true/>
-              <key>ThrottleInterval</key><integer>5</integer><key>ProcessType</key><string>Background</string>
-              <key>WorkingDirectory</key><string>\(SplitFlowConfig.singBoxStateDir)</string>
-              <key>StandardOutPath</key><string>\(SplitFlowConfig.singBoxLog)</string>
-              <key>StandardErrorPath</key><string>\(SplitFlowConfig.singBoxLog)</string>
+              <key>RunAtLoad</key><false/>
+              <key>KeepAlive</key><dict><key>PathState</key><dict><key>\(SplitFlowConfig.enabledFlagPath)</key><true/></dict></dict>
+              <key>ThrottleInterval</key><integer>3</integer><key>ProcessType</key><string>Background</string>
+              <key>StandardOutPath</key><string>\(SplitFlowConfig.sysDnsLog)</string>
+              <key>StandardErrorPath</key><string>\(SplitFlowConfig.sysDnsLog)</string>
             </dict></plist>
             """
-            try? plist.write(toFile: SplitFlowConfig.singBoxPlistPath, atomically: true, encoding: .utf8)
+            try? sysDnsPlist.write(toFile: SplitFlowConfig.sysDnsPlistPath, atomically: true, encoding: .utf8)
         }
 
         let zshenv = "\(SplitFlowConfig.home)/.zshenv"
@@ -637,6 +663,19 @@ final class SplitFlowController: ObservableObject {
         FileManager.default.createFile(atPath: SplitFlowConfig.enabledFlagPath, contents: nil)
 
         let uid = getuid()
+        if FileManager.default.fileExists(atPath: SplitFlowConfig.sysDnsPlistPath) {
+            if fullSetup {
+                _ = runShell("/bin/launchctl", args: ["bootout", "gui/\(uid)/\(SplitFlowConfig.sysDnsPlistLabel)"], timeout: 6)
+                _ = runShell("/bin/launchctl", args: ["bootstrap", "gui/\(uid)", SplitFlowConfig.sysDnsPlistPath], timeout: 6)
+            } else {
+                let sysDnsCheck = runShell("/bin/launchctl", args: ["print", "gui/\(uid)/\(SplitFlowConfig.sysDnsPlistLabel)"], timeout: 4)
+                if sysDnsCheck.exitCode != 0 {
+                    _ = runShell("/bin/launchctl", args: ["bootstrap", "gui/\(uid)", SplitFlowConfig.sysDnsPlistPath], timeout: 6)
+                }
+            }
+            _ = runShell("/bin/launchctl", args: ["kickstart", "gui/\(uid)/\(SplitFlowConfig.sysDnsPlistLabel)"], timeout: 4)
+        }
+
         if fullSetup || tcpProbeHost(host: "127.0.0.1", port: port, timeoutMs: 400) == nil {
             _ = runShell("/bin/launchctl", args: ["bootout", "gui/\(uid)/\(SplitFlowConfig.singBoxPlistLabel)"], timeout: 6)
             let boot = runShell("/bin/launchctl", args: ["bootstrap", "gui/\(uid)", SplitFlowConfig.singBoxPlistPath], timeout: 8)
@@ -696,6 +735,7 @@ final class SplitFlowController: ObservableObject {
         if stopDaemon {
             let uid = getuid()
             _ = runShell("/bin/launchctl", args: ["bootout", "gui/\(uid)/\(SplitFlowConfig.singBoxPlistLabel)"], timeout: 6)
+            _ = runShell("/bin/launchctl", args: ["bootout", "gui/\(uid)/\(SplitFlowConfig.sysDnsPlistLabel)"], timeout: 6)
         }
         return nil
     }

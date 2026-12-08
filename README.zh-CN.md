@@ -27,6 +27,8 @@
 ## 核心特性
 
 - **零 TUN / 零内核扩展**：与企业 VPN、macOS 原生网络和平共处，无需 root 权限。
+- **内置系统 DNS 转发器（`sysdns-relay`）**：随 App 一起编译一个约 85 KB 的原生 `SCDynamicStore` 转发器（监听 `127.0.0.1:17853`，支持 IPv4 与 IPv6）。彻底解决 macOS 下 `sing-box` 的 `local` DNS 跳过本机 VPN DNS（`127.0.0.1:53`）的问题，确保直连流量在开/关 VPN 下都与系统原生行为一致。
+- **关闭即零残留后台**：`sing-box` 与 `sysdns-relay` 均通过 `launchd` 的 `PathState` 绑定 `~/.config/sing-box/enabled` 开关文件，关闭分流后（含重启电脑）零后台进程空转，可无冲突切换其他代理或全局 VPN。
 - **防断网安全切换**：
   - **开启**：先拉起 `sing-box` → 等待 `:7890` 端口就绪 → 再统一写入 `launchctl setenv` 与全部活跃网卡的系统代理。
   - **关闭**：先关闭所有网卡的系统代理并清理环境变量 → 再停止 `sing-box`，杜绝关停瞬间断网。
@@ -75,7 +77,7 @@ chmod +x Scripts/build.sh
 ./Scripts/build.sh
 ```
 
-脚本会自动按本机架构编译、打包到 `~/Applications/SplitFlow.app`、执行 ad-hoc 签名并启动到顶部菜单栏。
+脚本会自动按本机架构编译 `SplitFlow` 与内置的 `sysdns-relay` 辅助程序、打包到 `~/Applications/SplitFlow.app`、执行 ad-hoc 签名并启动到顶部菜单栏。
 
 ### 3. 一键启用
 
