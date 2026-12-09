@@ -37,10 +37,14 @@ enum SplitFlowConfig {
     static let sysDnsPort: UInt16 = 17853
 
     static let appPlistLabel = "local.splitflow-app"
-    static let appPlistPath = "\(home)/Library/LaunchAgents/\(appPlistLabel).plist"
-    static let appBundlePath = "\(home)/Applications/SplitFlow.app"
+    static let launchAgentsDir = "\(home)/Library/LaunchAgents"
+    static let appPlistPath = "\(launchAgentsDir)/\(appPlistLabel).plist"
+    static var appBundlePath: String {
+        let current = Bundle.main.bundlePath
+        return current.hasSuffix(".app") ? current : "\(home)/Applications/SplitFlow.app"
+    }
 
-    static let execPath = "\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+    static let execPath = "\(home)/.npm-global/bin:\(home)/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 
     static let defaultBypassDomains: [String] = [
         "localhost", "127.0.0.1", "::1", "*.local", "169.254/16",
@@ -431,6 +435,7 @@ final class SplitFlowController: ObservableObject {
     func setLaunchAtLogin(_ enable: Bool) {
         let uid = getuid()
         if enable {
+            try? FileManager.default.createDirectory(atPath: SplitFlowConfig.launchAgentsDir, withIntermediateDirectories: true)
             let plist = """
             <?xml version="1.0" encoding="UTF-8"?>
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -577,6 +582,7 @@ final class SplitFlowController: ObservableObject {
         let noProxy = SplitFlowConfig.noProxyEnvValue(settings: settings)
         try? fm.createDirectory(atPath: SplitFlowConfig.singBoxDir, withIntermediateDirectories: true)
         try? fm.createDirectory(atPath: SplitFlowConfig.singBoxStateDir, withIntermediateDirectories: true)
+        try? fm.createDirectory(atPath: SplitFlowConfig.launchAgentsDir, withIntermediateDirectories: true)
 
         let envContent = """
         export http_proxy="http://127.0.0.1:\(port)"
